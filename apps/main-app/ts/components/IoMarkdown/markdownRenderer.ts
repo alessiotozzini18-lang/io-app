@@ -72,7 +72,7 @@ export function parse(content: string): Array<AnyTxtNodeWithSpacer> {
 // A single newline inside a paragraph is a soft line break: per CommonMark it
 // renders as a space, while a hard break (two trailing spaces or a backslash)
 // is parsed as a separate `Break` node and still renders as a new line.
-const SOFT_LINE_BREAK_REGEXP = /[ \t]*\n[ \t]*/g;
+const SOFT_LINE_BREAK_REGEXP = /[ \t]*(?:\r\n|\r|\n)[ \t]*/g;
 
 export function replaceSoftLineBreaksWithSpaces<T extends AnyTxtNode>(
   node: T

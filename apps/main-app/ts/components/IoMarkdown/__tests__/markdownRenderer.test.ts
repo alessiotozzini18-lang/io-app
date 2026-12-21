@@ -45,6 +45,16 @@ describe("markdownRenderer", () => {
         name: "newline inside a list item",
         markdown: "- primo\n  elemento",
         expected: ["primo elemento"]
+      },
+      {
+        name: "Windows (CRLF) line ending",
+        markdown: "Dichiarazione dei\r\nredditi",
+        expected: ["Dichiarazione dei redditi"]
+      },
+      {
+        name: "carriage return line ending",
+        markdown: "Dichiarazione dei\rredditi",
+        expected: ["Dichiarazione dei redditi"]
       }
     ])("renders a $name as a space", ({ markdown, expected }) => {
       expect(strValues(markdown)).toEqual(expected);
