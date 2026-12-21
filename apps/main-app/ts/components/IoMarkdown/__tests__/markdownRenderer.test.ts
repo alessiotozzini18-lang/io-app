@@ -1,9 +1,83 @@
+import { AnyTxtNode } from "@textlint/ast-node-types";
+
 import {
   insertNewLinesIfNeededOnMatch,
+  isTxtStrNode,
+  parse,
   sanitizeMarkdownFromFormFeed
 } from "../markdownRenderer";
 
+const collectNodes = (nodes: ReadonlyArray<AnyTxtNode>): Array<AnyTxtNode> =>
+  nodes.flatMap(node => [
+    node,
+    ...("children" in node ? collectNodes(node.children) : [])
+  ]);
+
+const strValues = (markdown: string) =>
+  collectNodes(parse(markdown) as Array<AnyTxtNode>)
+    .filter(isTxtStrNode)
+    .map(node => node.value);
+
+const breakCount = (markdown: string) =>
+  collectNodes(parse(markdown) as Array<AnyTxtNode>).filter(
+    node => node.type === "Break"
+  ).length;
+
 describe("markdownRenderer", () => {
+  describe("parse soft line breaks", () => {
+    test.each([
+      {
+        name: "single newline inside a paragraph",
+        markdown: "Dichiarazione dei\nredditi precompilata",
+        expected: ["Dichiarazione dei redditi precompilata"]
+      },
+      {
+        name: "newline with surrounding spaces and tabs",
+        markdown: "Dichiarazione dei \t\n\t redditi",
+        expected: ["Dichiarazione dei redditi"]
+      },
+      {
+        name: "newline after inline formatting",
+        markdown: "**Importante**\nscadenza",
+        expected: ["Importante", " scadenza"]
+      },
+      {
+        name: "newline inside a list item",
+        markdown: "- primo\n  elemento",
+        expected: ["primo elemento"]
+      },
+      {
+        name: "Windows (CRLF) line ending",
+        markdown: "Dichiarazione dei\r\nredditi",
+        expected: ["Dichiarazione dei redditi"]
+      },
+      {
+        name: "carriage return line ending",
+        markdown: "Dichiarazione dei\rredditi",
+        expected: ["Dichiarazione dei redditi"]
+      }
+    ])("renders a $name as a space", ({ markdown, expected }) => {
+      expect(strValues(markdown)).toEqual(expected);
+    });
+
+    test.each([
+      { name: "two trailing spaces", markdown: "riga uno  \nriga due" },
+      { name: "a trailing backslash", markdown: "riga uno\\\nriga due" }
+    ])("keeps a hard line break made with $name", ({ markdown }) => {
+      expect(strValues(markdown)).toEqual(["riga uno", "riga due"]);
+      expect(breakCount(markdown)).toBe(1);
+    });
+
+    it("keeps paragraphs separated by an empty line", () => {
+      const nodes = parse("primo paragrafo\n\nsecondo paragrafo");
+      expect(nodes.map(node => node.type)).toEqual([
+        "Paragraph",
+        "Spacer",
+        "Paragraph"
+      ]);
+    });
+  });
+
   describe("sanitizeMarkdownFromFormFeed", () => {
     it("should return an empty string unchanged", () => {
       expect(sanitizeMarkdownFromFormFeed("")).toBe("");

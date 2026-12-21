@@ -45,7 +45,7 @@ export function getRenderMarkdown(
  * @returns The parsed content.
  */
 export function parse(content: string): Array<AnyTxtNodeWithSpacer> {
-  const parsedContent = textLintParse(content);
+  const parsedContent = replaceSoftLineBreaksWithSpaces(textLintParse(content));
   return integrateParent(parsedContent).children.reduce<
     Array<AnyTxtNodeWithSpacer>
   >((acc, currNode, idx, self) => {
@@ -67,6 +67,29 @@ export function parse(content: string): Array<AnyTxtNodeWithSpacer> {
     }
     return [...acc, currNode];
   }, []);
+}
+
+// A single newline inside a paragraph is a soft line break: per CommonMark it
+// renders as a space, while a hard break (two trailing spaces or a backslash)
+// is parsed as a separate `Break` node and still renders as a new line.
+const SOFT_LINE_BREAK_REGEXP = /[ \t]*(?:\r\n|\r|\n)[ \t]*/g;
+
+export function replaceSoftLineBreaksWithSpaces<T extends AnyTxtNode>(
+  node: T
+): T {
+  if (isTxtStrNode(node)) {
+    return {
+      ...node,
+      value: node.value.replace(SOFT_LINE_BREAK_REGEXP, " ")
+    };
+  }
+  if ("children" in node) {
+    return {
+      ...node,
+      children: node.children.map(replaceSoftLineBreaksWithSpaces)
+    };
+  }
+  return node;
 }
 
 function integrateParent<T extends AnyTxtNode>(
