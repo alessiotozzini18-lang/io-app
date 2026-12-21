@@ -1,3 +1,4 @@
+import { getDefaultNormalizer } from "@testing-library/react-native";
 import { createStore } from "redux";
 
 import { MESSAGES_ROUTES } from "../../features/messages/navigation/routes";
@@ -35,6 +36,22 @@ describe("IoMarkdown", () => {
   it("Should match snapshot", () => {
     const component = renderComponent(markdownString);
     expect(component).toMatchSnapshot();
+  });
+
+  it("Should render a single newline inside a paragraph as a space", () => {
+    const { queryByText } = renderComponent(
+      "Dichiarazione dei\nredditi precompilata"
+    );
+    const exactText = {
+      normalizer: getDefaultNormalizer({
+        trim: false,
+        collapseWhitespace: false
+      })
+    };
+    expect(
+      queryByText("Dichiarazione dei redditi precompilata", exactText)
+    ).toBeTruthy();
+    expect(queryByText(/dei\nredditi/, exactText)).toBeNull();
   });
 });
 
