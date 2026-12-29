@@ -47,7 +47,8 @@ jest.mock("../../store/actions", () => {
   return {
     ...actual,
     nfcIsEnabled: {
-      request: () => jest.fn(() => ({ type: "NFC_CHECK_REQUEST" }))
+      request: () => jest.fn(() => ({ type: "NFC_CHECK_REQUEST" })),
+      cancel: () => ({ type: "NFC_CHECK_CANCEL" })
     }
   };
 });
@@ -76,6 +77,14 @@ describe("CiePinScreen", () => {
   it("should match snapshot", () => {
     const { toJSON } = renderComponent();
     expect(toJSON()).toMatchSnapshot();
+  });
+
+  it("should dispatch nfcIsEnabled.cancel() when unmounted", () => {
+    const { unmount } = renderComponent();
+
+    expect(mockDispatch).not.toHaveBeenCalledWith({ type: "NFC_CHECK_CANCEL" });
+    unmount();
+    expect(mockDispatch).toHaveBeenCalledWith({ type: "NFC_CHECK_CANCEL" });
   });
 
   it("should render OTPInput and Banner", () => {
