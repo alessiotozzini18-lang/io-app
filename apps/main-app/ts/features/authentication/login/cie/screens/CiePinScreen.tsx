@@ -93,6 +93,13 @@ const CiePinScreen = () => {
     [dispatch]
   );
 
+  useEffect(
+    () => () => {
+      dispatch(nfcIsEnabled.cancel());
+    },
+    [dispatch]
+  );
+
   const doLoginSuccess = useCallback(
     (token: string, idp: keyof IdpData) =>
       dispatch(loginSuccess({ token, idp, isOneIdentityLogin: false })),

@@ -8,6 +8,7 @@ import { cieIsSupported, nfcIsEnabled } from "../../store/actions";
 import {
   checkCieAvailabilitySaga,
   checkNfcEnablementSaga,
+  checkNfcEnablementUntilCancelSaga,
   stopCieManager,
   watchCieAuthenticationSaga
 } from "../cie";
@@ -92,6 +93,31 @@ describe("CIE saga", () => {
           [matchers.call.fn(convertUnknownToError), error]
         ])
         .put(nfcIsEnabled.failure(error))
+        .run();
+    });
+  });
+
+  describe("checkNfcEnablementUntilCancelSaga", () => {
+    it("should stop polling when nfcIsEnabled.cancel is dispatched", () => {
+      (cieManager.isNFCEnabled as jest.Mock).mockResolvedValue(false);
+      (startTimer as jest.Mock).mockImplementation(
+        () => new Promise(resolve => setTimeout(resolve, 10))
+      );
+
+      return expectSaga(checkNfcEnablementUntilCancelSaga)
+        .put(nfcIsEnabled.success(false))
+        .dispatch(nfcIsEnabled.cancel())
+        .run(100)
+        .then(() => {
+          expect(cieManager.isNFCEnabled).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    it("should complete when NFC gets enabled", () => {
+      (cieManager.isNFCEnabled as jest.Mock).mockResolvedValueOnce(true);
+
+      return expectSaga(checkNfcEnablementUntilCancelSaga)
+        .put(nfcIsEnabled.success(true))
         .run();
     });
   });

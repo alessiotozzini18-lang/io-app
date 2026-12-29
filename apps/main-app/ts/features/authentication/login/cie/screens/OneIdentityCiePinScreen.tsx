@@ -15,7 +15,7 @@ import {
   useRoute
 } from "@react-navigation/native";
 import I18n from "i18next";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -65,6 +65,13 @@ export const OneIdentityCiePinScreen = () => {
 
   const [pin, setPin] = useState("");
   const pinPadViewRef = useRef<View>(null);
+
+  useEffect(
+    () => () => {
+      dispatch(nfcIsEnabled.cancel());
+    },
+    [dispatch]
+  );
 
   useFocusEffect(
     useCallback(() => {

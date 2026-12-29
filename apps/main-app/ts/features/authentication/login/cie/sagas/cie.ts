@@ -1,7 +1,7 @@
 import cieManager from "@pagopa/react-native-cie";
 import { Millisecond } from "@pagopa/ts-commons/lib/units";
 import { SagaIterator } from "redux-saga";
-import { call, put, takeLatest } from "typed-redux-saga/macro";
+import { call, put, race, take, takeLatest } from "typed-redux-saga/macro";
 
 import { SagaCallReturnType } from "../../../../../types/utils";
 import { convertUnknownToError } from "../../../../../utils/errors";
@@ -35,7 +35,7 @@ export function* stopCieManager(): SagaIterator {
 
 export function* watchCieAuthenticationSaga(): SagaIterator {
   // Trigger a saga on nfcIsEnabled to check if NFC is enabled or not
-  yield* takeLatest(nfcIsEnabled.request, checkNfcEnablementSaga);
+  yield* takeLatest(nfcIsEnabled.request, checkNfcEnablementUntilCancelSaga);
   // check if the device is compliant with CIE authentication
   yield* call(
     checkCieAvailabilitySaga,
@@ -56,12 +56,22 @@ export function* checkNfcEnablementSaga(): SagaIterator {
       if (isNfcEnabled) {
         return;
       }
-      // TODO find a way to break this loop: if the user leave the CIE authentication this loop
-      // will continue, instead it has to be stopped
       // wait and check again
       yield* call(startTimer, CIE_NFC_STATUS_INTERVAL);
     }
   } catch (e) {
     yield* put(nfcIsEnabled.failure(convertUnknownToError(e))); // TODO: check e type
   }
+}
+
+/**
+ * Runs {@link checkNfcEnablementSaga} until NFC is enabled or
+ * `nfcIsEnabled.cancel` is dispatched, e.g. when the user leaves the CIE
+ * authentication
+ */
+export function* checkNfcEnablementUntilCancelSaga() {
+  yield* race({
+    check: call(checkNfcEnablementSaga),
+    cancel: take(nfcIsEnabled.cancel)
+  });
 }

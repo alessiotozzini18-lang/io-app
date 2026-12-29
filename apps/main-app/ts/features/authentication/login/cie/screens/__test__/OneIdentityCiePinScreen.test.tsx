@@ -102,6 +102,14 @@ describe("OneIdentityCiePinScreen", () => {
     });
   });
 
+  it("should dispatch nfcIsEnabled.cancel() when unmounted", () => {
+    const { unmount } = renderComponent();
+
+    expect(mockDispatch).not.toHaveBeenCalledWith(nfcIsEnabled.cancel());
+    unmount();
+    expect(mockDispatch).toHaveBeenCalledWith(nfcIsEnabled.cancel());
+  });
+
   it("should not navigate when the pin is not yet complete", () => {
     const { getByLabelText } = renderComponent();
 

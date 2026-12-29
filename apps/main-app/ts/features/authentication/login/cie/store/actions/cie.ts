@@ -17,8 +17,9 @@ export const cieIsSupported = createAsyncAction(
 export const nfcIsEnabled = createAsyncAction(
   "NFC_IS_ENABLED_REQUEST",
   "NFC_IS_ENABLED_SUCCESS",
-  "NFC_IS_ENABLED_FAILURE"
-)<void, boolean, Error>();
+  "NFC_IS_ENABLED_FAILURE",
+  "NFC_IS_ENABLED_CANCEL"
+)<void, boolean, Error, void>();
 
 export type CieAuthenticationErrorPayload = {
   cieDescription?: string;
